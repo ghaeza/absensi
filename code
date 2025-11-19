@@ -1,0 +1,138 @@
+import json
+import os
+from datetime
+import datetime
+import uuid
+
+FILE = "data_absensi.json"
+
+# ------------------------------------------------
+# FUNGSI FILE
+# ------------------------------------------------
+
+def load():
+    """Memuat file JSON. Jika belum ada, buat struktur kosong."""
+    if not os.path.exists(FILE):
+        data = {"karyawan": {}, "absensi": {}}
+        save(data)
+    with open(FILE, "r") as f:
+        return json.load(f)
+
+def save(data):
+    with open(FILE, "w") as f:
+        json.dump(data, f, indent=4)
+
+# ------------------------------------------------
+# FITUR UTAMA
+# ------------------------------------------------
+
+def tambah_karyawan():
+    data = load()
+    nama = input("Nama karyawan: ").strip()
+
+    if not nama:
+        print("Nama tidak boleh kosong!\n")
+        return
+    
+    id_ = str(uuid.uuid4())[:8]   # ID unik
+    data["karyawan"][id_] = nama
+    save(data)
+    
+    print(f"\nKaryawan ditambahkan:")
+    print(f"ID   : {id_}")
+    print(f"Nama : {nama}\n")
+
+def absen_masuk():
+    data = load()
+    id_ = input("Masukkan ID karyawan: ").strip()
+
+    if id_ not in data["karyawan"]:
+        print("ID tidak ditemukan.\n")
+        return
+    
+    tanggal = datetime.now().strftime("%Y-%m-%d")
+    waktu = datetime.now().strftime("%H:%M:%S")
+
+    if tanggal not in data["absensi"]:
+        data["absensi"][tanggal] = {}
+
+    data["absensi"][tanggal][id_] = {
+        "masuk": waktu,
+        "pulang": None
+    }
+
+    save(data)
+    print(f"Absensi MASUK dicatat untuk {data['karyawan'][id_]} pada {waktu}\n")
+
+def absen_pulang():
+    data = load()
+    id_ = input("Masukkan ID karyawan: ").strip()
+
+    if id_ not in data["karyawan"]:
+        print("ID tidak ditemukan.\n")
+        return
+    
+    tanggal = datetime.now().strftime("%Y-%m-%d")
+    waktu = datetime.now().strftime("%H:%M:%S")
+
+    if tanggal not in data["absensi"] or id_ not in data["absensi"][tanggal]:
+        print("Belum absen masuk hari ini.\n")
+        return
+    
+    data["absensi"][tanggal][id_]["pulang"] = waktu
+    save(data)
+
+    print(f"Absensi PULANG dicatat pada {waktu}\n")
+
+def rekap():
+    data = load()
+    tanggal = input("Masukkan tanggal (YYYY-MM-DD) atau kosong untuk hari ini: ").strip()
+
+    if tanggal == "":
+        tanggal = datetime.now().strftime("%Y-%m-%d")
+
+    if tanggal not in data["absensi"]:
+        print("Tidak ada data pada tanggal tersebut.\n")
+        return
+    
+    print(f"\n=== REKAP ABSENSI {tanggal} ===")
+    for id_, info in data["absensi"][tanggal].items():
+        nama = data["karyawan"][id_]
+        print(f"- {nama} ({id_})")
+        print(f"  Masuk : {info['masuk']}")
+        print(f"  Pulang: {info['pulang']}\n")
+
+# ------------------------------------------------
+# MENU UTAMA
+# ------------------------------------------------
+
+def menu():
+    while True:
+        print("""
+=========================
+ SISTEM ABSENSI SEDERHANA
+=========================
+1. Tambah Karyawan
+2. Absen Masuk
+3. Absen Pulang
+4. Rekap Harian
+5. Keluar
+""")
+        pilih = input("Pilih menu: ").strip()
+
+        if pilih == "1":
+            tambah_karyawan()
+        elif pilih == "2":
+            absen_masuk()
+        elif pilih == "3":
+            absen_pulang()
+        elif pilih == "4":
+            rekap()
+        elif pilih == "5":
+            print("Terima kasih menggunakan sistem absensi!")
+            break
+        else:
+            print("Pilihan tidak valid!\n")
+
+if __name__ == "__main__":
+    menu()
